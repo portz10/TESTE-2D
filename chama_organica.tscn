@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[sub_resource type="Gradient" id="Gradient_luz"]
+offsets = PackedFloat32Array(0, 0.2, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.78, 1, 1, 1, 0.23, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_luz"]
+gradient = SubResource("Gradient_luz")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_fogo"]
+offsets = PackedFloat32Array(0, 0.35, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0.2, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_fogo"]
+gradient = SubResource("Gradient_fogo")
+width = 24
+height = 42
+fill = 1
+fill_from = Vector2(0.5, 0.6)
+fill_to = Vector2(1, 0.6)
+
+[sub_resource type="Gradient" id="Gradient_cores"]
+offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
+colors = PackedColorArray(1, 0.95, 0.55, 1, 1, 0.6, 0.12, 1, 0.9, 0.22, 0.035, 0.65, 0.35, 0.04, 0.01, 0)
+
+[sub_resource type="Gradient" id="Gradient_brasas"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="Animation" id="Animation_fogo"]
+resource_name = "oscilar"
+length = 1.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Luz:energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {"times": PackedFloat32Array(0, 0.13, 0.28, 0.43, 0.61, 0.8, 0.98, 1.2), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1), "update": 0, "values": [1.5, 1.25, 1.65, 1.4, 1.58, 1.28, 1.62, 1.5]}
+
+[sub_resource type="AnimationLibrary" id="Library_fogo"]
+_data = {&"oscilar": SubResource("Animation_fogo")}
+
+[sub_resource type="Shader" id="Shader_chama"]
+code = "shader_type canvas_item;\nrender_mode unshaded;\nvarying vec2 pos_chama;\nvarying float fase_chama;\n\nfloat hash(vec2 p) {\n    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);\n}\nfloat ruido(vec2 p) {\n    vec2 i = floor(p);\n    vec2 f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),\n               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);\n}\nfloat lingua(float x, float y, float centro, float altura, float largura, float fase) {\n    float h = clamp(y / altura, 0.0, 1.0);\n    float c = centro + sin(h * 5.0 - TIME * 5.0 + fase) * 0.11 * h\n                    + sin(h * 9.0 - TIME * 3.1 + fase) * 0.035 * h;\n    float w = largura * pow(max(1.0 - h, 0.0), 0.8);\n    return min(w - abs(x - c), (altura - y) * 0.5);\n}\nvoid vertex() {\n    pos_chama = VERTEX;\n    fase_chama = MODEL_MATRIX[3].x * 0.017;\n}\nvoid fragment() {\n    float y = -pos_chama.y / 68.0;\n    float x = pos_chama.x / 44.0;\n    float t = TIME + fase_chama;\n    float n = ruido(vec2(x * 5.0 + 3.0, y * 4.0 - t * 1.7));\n    float n2 = ruido(vec2(x * 10.0 - 4.0, y * 8.0 - t * 2.8));\n    float xx = x + (n - 0.5) * 0.19 * y + (n2 - 0.5) * 0.07 * y;\n    float f = lingua(xx, y, 0.0, 0.91 + 0.07 * sin(t * 4.0), 0.29, 0.0);\n    f = max(f, lingua(xx, y, -0.23, 0.55 + 0.09 * sin(t * 5.3), 0.14, 2.0));\n    f = max(f, lingua(xx, y, 0.22, 0.68 + 0.08 * sin(t * 4.6), 0.13, 4.0));\n    float alpha = smoothstep(-0.025, 0.018, f) * smoothstep(0.0, 0.045, y);\n    float calor = clamp(smoothstep(0.0, 0.16, f) * (0.77 - y * 0.27) + (1.0 - y) * 0.22 + n * 0.08, 0.0, 1.0);\n    vec3 cor = mix(vec3(0.52, 0.055, 0.008), vec3(1.0, 0.30, 0.025), smoothstep(0.0, 0.38, calor));\n    cor = mix(cor, vec3(1.0, 0.75, 0.20), smoothstep(0.32, 0.70, calor));\n    cor = mix(cor, vec3(1.0, 0.94, 0.66), smoothstep(0.72, 0.98, calor));\n    COLOR = vec4(cor, alpha * mix(0.77, 1.0, calor));\n}"
+
+[sub_resource type="ShaderMaterial" id="Material_chama"]
+shader = SubResource("Shader_chama")
+
+[node name="ChamaOrganica" type="Node2D"]
+
+[node name="Luz" type="PointLight2D" parent="."]
+position = Vector2(0, -12)
+color = Color(1, 0.604, 0.259, 1)
+energy = 1.5
+texture = SubResource("Texture_luz")
+texture_scale = 1.4
+
+[node name="Fogo" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-24, 0, 24, 0, 24, -72, -24, -72)
+material = SubResource("Material_chama")
+z_index = 5
+
+[node name="Brasas" type="CPUParticles2D" parent="."]
+z_index = 6
+emitting = true
+amount = 12
+lifetime = 1.3
+preprocess = 0.7
+texture = SubResource("Texture_fogo")
+direction = Vector2(0, -1)
+spread = 25.0
+gravity = Vector2(14, -8)
+initial_velocity_min = 25.0
+initial_velocity_max = 65.0
+scale_amount_min = 0.04
+scale_amount_max = 0.09
+color = Color(1, 0.714, 0.31, 1)
+color_ramp = SubResource("Gradient_brasas")
+
+[node name="AnimacaoLuz" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("Library_fogo")}
+autoplay = "oscilar"
